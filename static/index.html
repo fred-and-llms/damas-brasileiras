@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Damas Brasileiras — jogue e analise com a Soberana</title>
+<meta name="description" content="Tabuleiro de damas brasileiras: jogue sozinho dos dois lados, ative a engine Soberana quando quiser e importe partidas em PDN, FEN, JSON e outros formatos.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%23b03a2e'/%3E%3Ccircle cx='50' cy='50' r='28' fill='none' stroke='%23f5e6d3' stroke-width='6'/%3E%3C/svg%3E">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true"></div>
+    <div>
+      <h1>Damas Brasileiras</h1>
+      <p>Jogue dos dois lados, ative a engine quando quiser</p>
+    </div>
+  </div>
+  <div class="engine-badge" id="engineBadge">engine: verificando…</div>
+</header>
+
+<main>
+  <section class="board-wrap">
+    <div class="player-row" id="topPlayer"></div>
+    <div class="board-and-eval">
+      <div class="eval-bar" title="Avaliação da engine (brancas embaixo)">
+        <div class="eval-fill" id="evalFill"></div>
+        <span class="eval-label" id="evalLabel"></span>
+      </div>
+      <div class="board" id="board" role="grid" aria-label="Tabuleiro de damas"></div>
+    </div>
+    <div class="player-row" id="bottomPlayer"></div>
+    <div class="status" id="status" role="status"></div>
+    <div class="board-actions">
+      <button id="btnNew">Novo jogo</button>
+      <button id="btnFlip">Virar tabuleiro</button>
+      <button id="btnUndo">← Desfazer</button>
+      <button id="btnRedo">Refazer →</button>
+      <button id="btnEngineNow" class="primary">Engine joga agora</button>
+      <button id="btnAnalyze">Analisar posição</button>
+    </div>
+    <div class="nav-actions">
+      <button id="navFirst" title="Início">⏮</button>
+      <button id="navPrev" title="Lance anterior">◀</button>
+      <span id="plyLabel"></span>
+      <button id="navNext" title="Próximo lance">▶</button>
+      <button id="navLast" title="Fim">⏭</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <section class="card">
+      <h2>Modo de jogo</h2>
+      <label>Quem joga
+        <select id="mode">
+          <option value="manual">Manual — eu jogo dos dois lados</option>
+          <option value="engine-black">Contra a engine (eu de brancas)</option>
+          <option value="engine-white">Contra a engine (eu de pretas)</option>
+          <option value="engine-both">Engine × Engine (automático)</option>
+          <option value="analysis">Só análise — engine sugere, não joga</option>
+        </select>
+      </label>
+      <label>Força / tempo da engine
+        <select id="strength">
+          <option value="aprendiz">Aprendiz (profundidade 4)</option>
+          <option value="casual">Casual (0,3 s)</option>
+          <option value="forte" selected>Forte (1 s)</option>
+          <option value="mestre">Mestre (3 s)</option>
+          <option value="analise">Análise profunda (5 s, 3 linhas)</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="showHints" checked> Mostrar casas possíveis</label>
+      <label class="check"><input type="checkbox" id="showCoords" checked> Mostrar coordenadas</label>
+      <div class="analysis" id="analysis"></div>
+    </section>
+
+    <section class="card">
+      <h2>Lances</h2>
+      <div class="moves" id="moves"></div>
+    </section>
+
+    <section class="card">
+      <h2>Importar partida ou posição</h2>
+      <p class="hint">Cole <strong>PDN/PGN</strong>, <strong>FEN</strong> (algébrica, numérica, com barras), lances em texto
+      (<code>1. c3-d4 d6-c5</code> ou <code>22-18 10-14</code>), <strong>JSON</strong>, <strong>CSV</strong> ou uma <strong>URL</strong>
+      (inclusive link de partida do Lidraughts). Também dá para arrastar um arquivo para a página.</p>
+      <textarea id="importText" rows="6" placeholder="Cole aqui a partida, a FEN ou a URL…"></textarea>
+      <div class="row">
+        <label class="file-btn">Abrir arquivo
+          <input type="file" id="importFile" accept=".pdn,.pgn,.txt,.fen,.json,.csv,.tsv,.xml,.html" hidden>
+        </label>
+        <select id="numericSystem" title="Sistema de numeração das casas">
+          <option value="auto">Numeração: automática</option>
+          <option value="international">Numeração: 1=b8 (FMJD/Lidraughts)</option>
+          <option value="pydraughts">Numeração: 1=a1 (pydraughts)</option>
+        </select>
+        <button id="btnImport" class="primary">Importar</button>
+      </div>
+      <div class="row" id="gamePickerRow" hidden>
+        <label>Partida do arquivo
+          <select id="gamePicker"></select>
+        </label>
+      </div>
+      <div class="import-msg" id="importMsg" role="status"></div>
+      <details>
+        <summary>Exemplos para testar</summary>
+        <div class="examples">
+          <button data-example="pdn">PDN do Lidraughts</button>
+          <button data-example="numeric">Lances numéricos</button>
+          <button data-example="fen">Posição (FEN)</button>
+          <button data-example="json">JSON</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Exportar / compartilhar</h2>
+      <div class="row wrap">
+        <button id="btnCopyPdn">Copiar PDN</button>
+        <button id="btnDownloadPdn">Baixar .pdn</button>
+        <button id="btnCopyFen">Copiar FEN</button>
+        <button id="btnCopyJson">Copiar JSON</button>
+        <button id="btnShare">Copiar link da partida</button>
+      </div>
+      <label>FEN da posição atual
+        <input id="fenOut" readonly>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>Montar posição</h2>
+      <label class="check"><input type="checkbox" id="editMode"> Modo edição (clique nas casas)</label>
+      <div class="palette" id="palette" hidden>
+        <button data-piece="1" class="pal">● branca</button>
+        <button data-piece="2" class="pal">♛ dama branca</button>
+        <button data-piece="-1" class="pal">● preta</button>
+        <button data-piece="-2" class="pal">♛ dama preta</button>
+        <button data-piece="0" class="pal">apagar</button>
+      </div>
+      <div class="row" id="editActions" hidden>
+        <select id="editSide">
+          <option value="w">Brancas jogam</option>
+          <option value="b">Pretas jogam</option>
+        </select>
+        <button id="btnEditClear">Limpar</button>
+        <button id="btnEditStart">Posição inicial</button>
+        <button id="btnEditApply" class="primary">Usar posição</button>
+      </div>
+    </section>
+
+    <footer>
+      Regras brasileiras: captura obrigatória com lei da maioria, pedra captura
+      para trás, dama voadora. Engine <strong>Soberana 2.0</strong> (NNUE + busca
+      estilo Stockfish, CPU), código GPL-3.0 rodando como processo separado.
+    </footer>
+  </aside>
+</main>
+
+<script src="rules.js"></script>
+<script src="importers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
