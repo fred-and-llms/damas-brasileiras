@@ -65,6 +65,7 @@ main {
   width: 22px; border-radius: 6px; background: #241a14; position: relative;
   overflow: hidden; border: 1px solid var(--border); flex: none;
 }
+.eval-bar.hidden { display: none; }
 .eval-fill {
   position: absolute; left: 0; right: 0; bottom: 0; height: 50%;
   background: linear-gradient(#fff8ec, #e8dcc4); transition: height .5s ease;

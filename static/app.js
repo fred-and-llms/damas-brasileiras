@@ -28,6 +28,7 @@ const state = {
   importedGames: [],
   edit: { on: false, piece: 1, board: null },
   engineTimer: null,
+  evalSeq: 0,
 };
 
 const pos = () => state.positions[state.ply];
@@ -190,7 +191,10 @@ function renderMoves() {
     el.appendChild(btn);
   }
   const current = el.querySelector('.current');
-  if (current) current.scrollIntoView({ block: 'nearest' });
+  if (current) {
+    // Rola só dentro da caixa de lances, sem arrastar a página (mobile).
+    el.scrollTop = current.offsetTop - el.clientHeight / 2 + current.clientHeight / 2;
+  }
 }
 
 function humanTurn() {
@@ -288,17 +292,18 @@ function goToPly(ply) {
   state.ply = Math.max(0, Math.min(ply, state.moves.length));
   state.selected = null;
   state.bestMove = null;
+  state.analysis = null;
+  renderAnalysis();
   render();
-  if (mode() === 'analysis') analyze(false);
-  else maybeEngine();
+  maybeEngine();
 }
 
-async function callEngine(multipvOverride) {
+async function callEngine(multipvOverride, movetimeCap) {
   const s = STRENGTHS[$('strength').value];
   const body = {
     fen: R.toFen(state.positions[0]),
     moves: state.moves.slice(0, state.ply).map((m) => R.moveNotation(m)),
-    movetimeMs: s.movetimeMs,
+    movetimeMs: movetimeCap ? Math.min(s.movetimeMs, movetimeCap) : s.movetimeMs,
     depth: s.depth,
     multipv: multipvOverride || s.multipv,
   };
@@ -377,16 +382,30 @@ async function analyze(applyBest) {
   }
 }
 
+// Barra de avaliação sempre atualizada (padrão ligado, dá para desligar):
+// analisa em segundo plano, sem travar o jogo, a cada posição nova.
+async function autoEval() {
+  if (!$('showEval').checked || state.edit.on || state.thinking || gameStatus().over) return;
+  const seq = ++state.evalSeq;
+  const plyAtCall = state.ply;
+  try {
+    const data = await callEngine(mode() === 'analysis' ? 3 : 1, 1000);
+    if (seq !== state.evalSeq || plyAtCall !== state.ply || state.thinking) return;
+    state.analysis = data;
+    if (mode() === 'analysis') state.bestMove = data.bestmove;
+    renderAnalysis();
+    render();
+  } catch { /* barra mantém o último valor */ }
+}
+
 function maybeEngine() {
   clearTimeout(state.engineTimer);
-  if (state.edit.on || gameStatus().over || !atEnd()) return;
-  if (mode() === 'analysis') {
-    state.engineTimer = setTimeout(() => analyze(false), 200);
-    return;
-  }
-  const shouldPlay = mode() === 'engine-both' || engineSide() === pos().side;
+  if (state.edit.on || gameStatus().over) return;
+  const shouldPlay = atEnd() && (mode() === 'engine-both' || engineSide() === pos().side);
   if (shouldPlay) {
     state.engineTimer = setTimeout(() => analyze(true), mode() === 'engine-both' ? 450 : 200);
+  } else {
+    state.engineTimer = setTimeout(autoEval, 150);
   }
 }
 
@@ -489,6 +508,7 @@ function saveLocal() {
       mode: mode(),
       strength: $('strength').value,
       orientation: state.orientation,
+      showEval: $('showEval').checked,
     }));
   } catch { /* sem persistência, tudo bem */ }
 }
@@ -503,6 +523,8 @@ function restoreLocal() {
     if (data.mode) $('mode').value = data.mode;
     if (data.strength) $('strength').value = data.strength;
     if (data.orientation) state.orientation = data.orientation;
+    if (data.showEval === false) $('showEval').checked = false;
+    $('evalBar').classList.toggle('hidden', !$('showEval').checked);
     loadGame(games[0]);
     state.ply = Math.min(data.ply ?? state.moves.length, state.moves.length);
     render();
@@ -553,7 +575,13 @@ $('navLast').addEventListener('click', () => goToPly(state.moves.length));
 $('btnEngineNow').addEventListener('click', () => analyze(true));
 $('btnAnalyze').addEventListener('click', () => analyze(false));
 $('mode').addEventListener('change', () => { render(); maybeEngine(); });
-$('strength').addEventListener('change', saveLocal);
+$('strength').addEventListener('change', () => { saveLocal(); maybeEngine(); });
+$('showEval').addEventListener('change', (e) => {
+  $('evalBar').classList.toggle('hidden', !e.target.checked);
+  if (!e.target.checked) state.evalSeq++;
+  saveLocal();
+  if (e.target.checked) maybeEngine();
+});
 $('showHints').addEventListener('change', render);
 $('showCoords').addEventListener('change', render);
 document.addEventListener('keydown', (e) => {

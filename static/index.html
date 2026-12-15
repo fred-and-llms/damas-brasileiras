@@ -24,7 +24,7 @@
   <section class="board-wrap">
     <div class="player-row" id="topPlayer"></div>
     <div class="board-and-eval">
-      <div class="eval-bar" title="Avaliação da engine (brancas embaixo)">
+      <div class="eval-bar" id="evalBar" title="Avaliação da engine (brancas embaixo)">
         <div class="eval-fill" id="evalFill"></div>
         <span class="eval-label" id="evalLabel"></span>
       </div>
@@ -70,6 +70,7 @@
           <option value="analise">Análise profunda (5 s, 3 linhas)</option>
         </select>
       </label>
+      <label class="check"><input type="checkbox" id="showEval" checked> Barra de avaliação sempre atualizada</label>
       <label class="check"><input type="checkbox" id="showHints" checked> Mostrar casas possíveis</label>
       <label class="check"><input type="checkbox" id="showCoords" checked> Mostrar coordenadas</label>
       <div class="analysis" id="analysis"></div>
