@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: damas-brasileiras
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENGINE_THREADS
+        value: "2"
