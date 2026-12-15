@@ -1,0 +1,22 @@
+[Unit]
+Description=Damas Brasileiras (site + engine Soberana)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/workspace/damas-brasileiras/site
+Environment=PORT=8765
+Environment=HOST=0.0.0.0
+Environment=ENGINE_THREADS=2
+Environment=ENGINE_PATH=/home/hatch/workspace/damas-brasileiras/soberana/src/soberana
+EnvironmentFile=-/home/hatch/workspace/damas-brasileiras/site/.env.local
+ExecStart=/usr/bin/python3 /home/hatch/workspace/damas-brasileiras/site/server.py
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+KillMode=control-group
+MemoryMax=1G
+CPUQuota=300%
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,16 @@
+[Unit]
+Description=Tunel publico temporario do site de damas (Cloudflare Quick Tunnel)
+After=network-online.target damas-brasileiras.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/home/hatch/workspace/tools/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8765
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+KillMode=control-group
+MemoryMax=512M
+
+[Install]
+WantedBy=default.target
