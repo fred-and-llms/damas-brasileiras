@@ -337,10 +337,12 @@ function renderAnalysis() {
   const el = $('analysis');
   if (!state.analysis || !state.analysis.lines.length) {
     el.innerHTML = '';
-    $('evalFill').style.height = '50%';
-    $('evalLabel').textContent = '';
+    // Mantém a última avaliação na barra até a próxima chegar
+    // (só esmaece para indicar que está desatualizada).
+    $('evalBar').classList.add('stale');
     return;
   }
+  $('evalBar').classList.remove('stale');
   const side = pos().side;
   el.innerHTML = state.analysis.lines.map((line) => `
     <div class="line">
