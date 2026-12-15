@@ -9,6 +9,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 RUN git clone https://github.com/JefteHub/soberana.git /soberana \
  && cd /soberana && git checkout "$SOBERANA_COMMIT" \
+ && sed -i 's/#include <cstdio>/#include <cstdio>\n#include <algorithm>/' src/main.cpp \
  && make -C src -j"$(nproc)" ARCH="$ARCH" \
  && rm -rf /soberana/.git
 
